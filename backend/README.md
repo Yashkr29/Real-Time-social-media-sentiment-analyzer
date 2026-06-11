@@ -13,6 +13,7 @@ FastAPI backend for the Real-Time Social Media Sentiment Analyzer.
 - pydantic-settings
 - Hugging Face Transformers
 - PyTorch
+- FastAPI WebSockets
 
 ## Environment
 
@@ -45,6 +46,12 @@ Swagger:
 http://localhost:8000/docs
 ```
 
+WebSocket:
+
+```text
+ws://localhost:8000/ws/live-sentiment
+```
+
 ## Sentiment Service
 
 The backend uses `cardiffnlp/twitter-roberta-base-sentiment-latest` through a Hugging Face sentiment-analysis pipeline.
@@ -62,5 +69,34 @@ If model inference fails, the service returns:
 {
   "sentiment": "Neutral",
   "confidence": 0.0
+}
+```
+
+## Live Sentiment WebSocket
+
+When `POST /posts/` creates a post, the backend:
+
+- validates the keyword
+- analyzes the post text
+- saves sentiment and confidence
+- broadcasts the saved post to connected WebSocket clients
+
+Broadcast message format:
+
+```json
+{
+  "type": "post_analyzed",
+  "data": {
+    "id": 1,
+    "keyword_id": 1,
+    "platform": "mock",
+    "post_text": "Love the new iPhone camera!",
+    "author_name": "user_123",
+    "post_url": "https://example.com/post/1",
+    "sentiment": "Positive",
+    "confidence": 0.93,
+    "created_at": "...",
+    "collected_at": "..."
+  }
 }
 ```
