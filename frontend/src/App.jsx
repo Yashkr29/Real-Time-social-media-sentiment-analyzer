@@ -8,6 +8,7 @@ import RecentPostsTable from "./components/RecentPostsTable.jsx";
 import SentimentPieChart from "./components/SentimentPieChart.jsx";
 import SentimentTrendChart from "./components/SentimentTrendChart.jsx";
 import TopTerms from "./components/TopTerms.jsx";
+import useLiveSentiment from "./hooks/useLiveSentiment.js";
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000";
 
@@ -50,10 +51,38 @@ function getAverageConfidence(posts) {
   return values.reduce((total, value) => total + value, 0) / values.length;
 }
 
+function addPostWithoutDuplicate(posts, newPost) {
+  const existingIndex = posts.findIndex((post) => post.id === newPost.id);
+
+  if (existingIndex === 0) {
+    return posts;
+  }
+
+  if (existingIndex > 0) {
+    return [
+      newPost,
+      ...posts.slice(0, existingIndex),
+      ...posts.slice(existingIndex + 1),
+    ].slice(0, 200);
+  }
+
+  return [newPost, ...posts].slice(0, 200);
+}
+
+function createLiveEvent(post) {
+  return {
+    id: `${post.id}-${Date.now()}`,
+    postText: post.post_text,
+    sentiment: post.sentiment || "Neutral",
+    createdAt: new Date().toISOString(),
+  };
+}
+
 function App() {
   const [backendOnline, setBackendOnline] = useState(false);
   const [keywords, setKeywords] = useState([]);
   const [posts, setPosts] = useState([]);
+  const [liveEvents, setLiveEvents] = useState([]);
   const [loading, setLoading] = useState(true);
   const [notice, setNotice] = useState("");
 
@@ -149,6 +178,18 @@ function App() {
     await fetchPosts();
   };
 
+  const handleLivePost = useCallback((post) => {
+    setPosts((currentPosts) => addPostWithoutDuplicate(currentPosts, post));
+    setLiveEvents((currentEvents) => [
+      createLiveEvent(post),
+      ...currentEvents,
+    ].slice(0, 5));
+  }, []);
+
+  const websocketStatus = useLiveSentiment({
+    onPostAnalyzed: handleLivePost,
+  });
+
   const sentimentCounts = useMemo(() => getSentimentCounts(posts), [posts]);
   const averageConfidence = useMemo(() => getAverageConfidence(posts), [posts]);
   const latestPosts = useMemo(() => posts.slice(0, 20), [posts]);
@@ -190,10 +231,12 @@ function App() {
     <Layout
       backendOnline={backendOnline}
       latestPosts={latestPosts}
+      liveEvents={liveEvents}
       loading={loading}
       notice={notice}
       onRefresh={refreshData}
       posts={posts}
+      websocketStatus={websocketStatus}
     >
       <section className="grid gap-5 sm:grid-cols-2 xl:grid-cols-5">
         {metrics.map((metric) => (

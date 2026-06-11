@@ -39,6 +39,99 @@ function InsightCard({ tone, title, detail, status }) {
   );
 }
 
+const sentimentBadgeClasses = {
+  Positive: "bg-green-50 text-green-600",
+  Negative: "bg-red-50 text-red-500",
+  Neutral: "bg-amber-50 text-amber-600",
+};
+
+const websocketStatusCopy = {
+  connected: {
+    dot: "bg-green-500",
+    label: "Live Connected",
+  },
+  connecting: {
+    dot: "bg-amber-400",
+    label: "Connecting",
+  },
+  disconnected: {
+    dot: "bg-red-500",
+    label: "Offline",
+  },
+  error: {
+    dot: "bg-red-500",
+    label: "Offline",
+  },
+};
+
+function formatLiveEventTime(value) {
+  return new Intl.DateTimeFormat("en", {
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(new Date(value));
+}
+
+function WebSocketStatus({ status }) {
+  const statusInfo = websocketStatusCopy[status] || websocketStatusCopy.disconnected;
+
+  return (
+    <span className="flex items-center gap-2 rounded-full bg-white px-4 py-2 text-sm font-semibold text-slate-500 shadow-sm">
+      <span className={`h-2.5 w-2.5 rounded-full ${statusInfo.dot}`} />
+      {statusInfo.label}
+    </span>
+  );
+}
+
+function LiveActivity({ events, websocketStatus }) {
+  const isConnected = websocketStatus === "connected";
+
+  return (
+    <section className="mt-5 rounded-2xl border border-white bg-white p-4 shadow-sm">
+      <div className="mb-4 flex items-center justify-between">
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-400">
+            Stream
+          </p>
+          <h2 className="mt-1 text-lg font-bold text-slate-800">Live Activity</h2>
+        </div>
+        <span className="rounded-full bg-slate-50 px-3 py-1 text-xs font-bold text-slate-400">
+          Latest 5
+        </span>
+      </div>
+
+      {events.length ? (
+        <div className="space-y-3">
+          {events.map((event) => (
+            <article className="rounded-2xl bg-slate-50 p-3" key={event.id}>
+              <div className="mb-2 flex items-center justify-between gap-2">
+                <span
+                  className={`rounded-full px-2.5 py-1 text-[11px] font-bold ${
+                    sentimentBadgeClasses[event.sentiment] || sentimentBadgeClasses.Neutral
+                  }`}
+                >
+                  New {event.sentiment} post analyzed
+                </span>
+                <span className="text-[11px] font-medium text-slate-400">
+                  {formatLiveEventTime(event.createdAt)}
+                </span>
+              </div>
+              <p className="line-clamp-2 text-xs leading-5 text-slate-500">
+                {event.postText}
+              </p>
+            </article>
+          ))}
+        </div>
+      ) : (
+        <p className="rounded-2xl bg-slate-50 px-4 py-5 text-sm leading-6 text-slate-500">
+          {isConnected
+            ? "Waiting for live sentiment updates..."
+            : "Live updates offline. Use refresh to update dashboard."}
+        </p>
+      )}
+    </section>
+  );
+}
+
 function buildInsights(posts) {
   const negativePost = posts.find((post) => post.sentiment === "Negative");
   const confidentPost = posts.find((post) => (post.confidence || 0) >= 0.85);
@@ -76,9 +169,11 @@ function Layout({
   backendOnline,
   children,
   latestPosts,
+  liveEvents,
   loading,
   notice,
   onRefresh,
+  websocketStatus,
 }) {
   const insights = buildInsights(latestPosts);
 
@@ -142,6 +237,7 @@ function Layout({
                 >
                   {backendOnline ? "Backend Online" : "Backend Offline"}
                 </span>
+                <WebSocketStatus status={websocketStatus} />
                 <button
                   className="rounded-full bg-[#2563eb] px-5 py-2.5 text-sm font-semibold text-white shadow-lg shadow-blue-200 transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
                   disabled={loading}
@@ -231,6 +327,10 @@ function Layout({
                   <InsightCard key={insight.title} {...insight} />
                 ))}
               </div>
+              <LiveActivity
+                events={liveEvents}
+                websocketStatus={websocketStatus}
+              />
             </div>
           </aside>
         </div>
