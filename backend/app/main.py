@@ -3,7 +3,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app import models
 from app.database import engine
-from app.routers import keywords, posts, sentiment
+from app.routers import keywords, posts, realtime, sentiment
 
 
 models.Base.metadata.create_all(bind=engine)
@@ -25,6 +25,7 @@ app.add_middleware(
 
 app.include_router(keywords.router)
 app.include_router(posts.router)
+app.include_router(realtime.router)
 app.include_router(sentiment.router)
 
 
