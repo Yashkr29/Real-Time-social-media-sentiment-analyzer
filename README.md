@@ -1,10 +1,10 @@
 # Real-Time Social Media Sentiment Analyzer
 
-Backend foundation for a real-time social media sentiment analyzer.
+A FastAPI and React project for monitoring social media sentiment, tracking keywords, storing posts, and visualizing live brand insights.
 
 ## Current Status
 
-Phase 1 and Phase 2 are implemented.
+Phase 1, Phase 2, and the Phase 3 dashboard UI are implemented.
 
 Phase 1 includes:
 
@@ -23,9 +23,21 @@ Phase 2 includes:
 - Automatic sentiment analysis when posts are created
 - Direct sentiment analysis endpoint
 
+Phase 3 includes:
+
+- React + Vite dashboard
+- Tailwind CSS soft SaaS UI
+- Backend health status
+- Keyword manager
+- Mock post creator
+- Sentiment metrics
+- Recharts sentiment distribution and trend charts
+- Recent posts table
+- Top terms panel
+- Right-side sentiment alerts panel
+
 Not included yet:
 
-- Frontend
 - Real Twitter/X or social media API integration
 - Authentication
 - Alembic migrations
@@ -52,10 +64,28 @@ real-time-sentiment-analyzer/
 │   ├── requirements.txt
 │   ├── .env.example
 │   └── README.md
+├── frontend/
+│   ├── src/
+│   │   ├── App.jsx
+│   │   ├── main.jsx
+│   │   ├── index.css
+│   │   └── components/
+│   │       ├── Layout.jsx
+│   │       ├── MetricCard.jsx
+│   │       ├── KeywordManager.jsx
+│   │       ├── PostCreator.jsx
+│   │       ├── SentimentPieChart.jsx
+│   │       ├── SentimentTrendChart.jsx
+│   │       ├── RecentPostsTable.jsx
+│   │       └── TopTerms.jsx
+│   ├── package.json
+│   ├── postcss.config.js
+│   ├── vite.config.js
+│   └── index.html
 └── docker-compose.yml
 ```
 
-## Quick Start
+## Backend Quick Start
 
 Start PostgreSQL:
 
@@ -85,6 +115,27 @@ Swagger UI:
 http://localhost:8000/docs
 ```
 
+## Frontend Quick Start
+
+Set up the frontend:
+
+```powershell
+cd frontend
+npm install
+```
+
+Run the dashboard:
+
+```powershell
+npm run dev
+```
+
+Dashboard:
+
+```text
+http://localhost:5173
+```
+
 ## API Overview
 
 - `GET /`
@@ -95,44 +146,6 @@ http://localhost:8000/docs
 - `POST /posts/`
 - `GET /posts/`
 - `POST /sentiment/analyze`
-
-## Phase 2 Test Flow
-
-Create a keyword:
-
-```powershell
-Invoke-RestMethod -Method Post -Uri "http://localhost:8000/keywords/" -ContentType "application/json" -Body '{"keyword":"iPhone","is_active":true}'
-```
-
-Create a positive post:
-
-```powershell
-Invoke-RestMethod -Method Post -Uri "http://localhost:8000/posts/" -ContentType "application/json" -Body '{"keyword_id":1,"platform":"mock","post_text":"Love the new iPhone camera!","author_name":"user_positive"}'
-```
-
-Create a negative post:
-
-```powershell
-Invoke-RestMethod -Method Post -Uri "http://localhost:8000/posts/" -ContentType "application/json" -Body '{"keyword_id":1,"platform":"mock","post_text":"Customer support is terrible.","author_name":"user_negative"}'
-```
-
-Create a neutral post:
-
-```powershell
-Invoke-RestMethod -Method Post -Uri "http://localhost:8000/posts/" -ContentType "application/json" -Body '{"keyword_id":1,"platform":"mock","post_text":"The phone was released today.","author_name":"user_neutral"}'
-```
-
-Analyze sentiment directly:
-
-```powershell
-Invoke-RestMethod -Method Post -Uri "http://localhost:8000/sentiment/analyze" -ContentType "application/json" -Body '{"text":"This update is amazing."}'
-```
-
-Check stored posts:
-
-```powershell
-Invoke-RestMethod "http://localhost:8000/posts/?limit=10"
-```
 
 ## Notes
 
